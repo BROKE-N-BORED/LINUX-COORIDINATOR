@@ -1,0 +1,280 @@
+{
+  "name": "Full-Stack Development",
+  "purpose": "Build a complete software application end to end, from a written spec to a tested, packaged release, inside one project compartment.",
+  "steps": [
+    {
+      "apps": [
+        "file manager"
+      ],
+      "crew": [
+        "Coordinator",
+        "Records Keeper",
+        "Emergency Stop"
+      ],
+      "depends_on": [],
+      "gate": "none",
+      "handoff_to": "Spec/Planner",
+      "inputs": [
+        "project idea in plain words"
+      ],
+      "job": "Owns the whole project: hands each step to its role in order, tracks what is done, and brings decisions to the user.",
+      "outputs": [
+        "task plan",
+        "status record"
+      ],
+      "role": "Coordinator",
+      "action": {
+        "type": "write_file",
+        "path": "PLAN.md",
+        "content_template": "# Project Plan \u2014 {project_name}\n\nWorkflow: {workflow}\n\nBrief:\n{brief}\n\nSteps run in dependency order; each role hands off to the next.\n"
+      }
+    },
+    {
+      "apps": [
+        "text editor",
+        "office"
+      ],
+      "crew": [
+        "Planner",
+        "Researcher",
+        "Records Keeper"
+      ],
+      "depends_on": [
+        "Coordinator"
+      ],
+      "gate": "user approves the spec before building starts",
+      "handoff_to": "Frontend and Backend/API",
+      "inputs": [
+        "project idea",
+        "task plan"
+      ],
+      "job": "Turns the idea into a written spec: goal, scope, parts, and how success is checked.",
+      "outputs": [
+        "spec document"
+      ],
+      "role": "Spec/Planner",
+      "action": {
+        "type": "write_file",
+        "path": "SPEC.md",
+        "content_template": "# Spec \u2014 {project_name}\n\n## Brief (from the user)\n{brief}\n\n## Goal\nBuild the application described in the brief, end to end, inside this compartment.\n\n## Parts\n- Frontend: static screens in frontend/\n- Backend/API: stdlib Python HTTP server in backend/ (GET /health)\n- Database: SQLite database in data/app.db built from data/schema.sql\n\n## How success is checked\n- Backend /health returns {\"status\": \"ok\"}\n- Frontend files exist and are non-empty\n- Database builds from the schema and answers a table query\n- QA checks all pass and the package builds\n"
+      }
+    },
+    {
+      "apps": [
+        "development",
+        "text editor",
+        "webbrowser"
+      ],
+      "crew": [
+        "Builder",
+        "Designer",
+        "Records Keeper"
+      ],
+      "depends_on": [
+        "Spec/Planner"
+      ],
+      "gate": "none",
+      "handoff_to": "Testing/QA",
+      "inputs": [
+        "spec document"
+      ],
+      "job": "Builds what the user sees and touches: screens, controls, and layout.",
+      "outputs": [
+        "user interface code"
+      ],
+      "role": "Frontend",
+      "action": {
+        "type": "run_command",
+        "argv": [
+          "{python}",
+          "{asset:frontend_scaffold.py}",
+          "{work}"
+        ],
+        "timeout": 60
+      }
+    },
+    {
+      "apps": [
+        "development",
+        "text editor",
+        "terminalemulator"
+      ],
+      "crew": [
+        "Builder",
+        "Researcher",
+        "Records Keeper"
+      ],
+      "depends_on": [
+        "Spec/Planner"
+      ],
+      "gate": "none",
+      "handoff_to": "Database and Testing/QA",
+      "inputs": [
+        "spec document"
+      ],
+      "job": "Builds the behind-the-scenes logic and the interface other parts talk to.",
+      "outputs": [
+        "backend code",
+        "api description"
+      ],
+      "role": "Backend/API",
+      "action": {
+        "type": "run_command",
+        "argv": [
+          "{python}",
+          "{asset:backend_build.py}",
+          "{work}",
+          "{work}/backend/health-check.json"
+        ],
+        "timeout": 120
+      }
+    },
+    {
+      "apps": [
+        "development",
+        "terminalemulator",
+        "file manager"
+      ],
+      "crew": [
+        "Builder",
+        "Records Keeper"
+      ],
+      "depends_on": [
+        "Backend/API"
+      ],
+      "gate": "none",
+      "handoff_to": "Testing/QA",
+      "inputs": [
+        "spec document",
+        "api description"
+      ],
+      "job": "Designs where data is stored, how it is organized, and how it is kept safe.",
+      "outputs": [
+        "data layout",
+        "stored data files"
+      ],
+      "role": "Database",
+      "action": {
+        "type": "run_command",
+        "argv": [
+          "{python}",
+          "{asset:db_build.py}",
+          "{work}/data/schema.sql",
+          "{work}/data/app.db",
+          "{work}/data/db-verify.json"
+        ],
+        "timeout": 60,
+        "inputs": {
+          "data/schema.sql": "CREATE TABLE IF NOT EXISTS items (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL,\n  created_at TEXT DEFAULT CURRENT_TIMESTAMP\n);\nCREATE TABLE IF NOT EXISTS events (\n  id INTEGER PRIMARY KEY,\n  item_id INTEGER REFERENCES items(id),\n  kind TEXT NOT NULL,\n  created_at TEXT DEFAULT CURRENT_TIMESTAMP\n);\n"
+        }
+      }
+    },
+    {
+      "apps": [
+        "terminalemulator",
+        "development"
+      ],
+      "crew": [
+        "Tester",
+        "Checker",
+        "Records Keeper"
+      ],
+      "depends_on": [
+        "Frontend",
+        "Backend/API",
+        "Database"
+      ],
+      "gate": "user sees failures before release",
+      "handoff_to": "Build/Release",
+      "inputs": [
+        "user interface code",
+        "backend code",
+        "data layout"
+      ],
+      "job": "Runs the whole application the way a user would, checks results against the spec, and records every failure.",
+      "outputs": [
+        "test results",
+        "failure list"
+      ],
+      "role": "Testing/QA",
+      "action": {
+        "type": "run_command",
+        "argv": [
+          "{python}",
+          "{asset:qa_check.py}",
+          "{work}",
+          "{work}/qa-results.json"
+        ],
+        "timeout": 120
+      }
+    },
+    {
+      "apps": [
+        "terminalemulator",
+        "file manager"
+      ],
+      "crew": [
+        "Packager",
+        "Verifier",
+        "Records Keeper"
+      ],
+      "depends_on": [
+        "Testing/QA"
+      ],
+      "gate": "user approves before anything is published",
+      "handoff_to": "Records Keeper",
+      "inputs": [
+        "tested application",
+        "test results"
+      ],
+      "job": "Packages the finished application into an installable file and verifies the package installs cleanly.",
+      "outputs": [
+        "installable package"
+      ],
+      "role": "Build/Release",
+      "action": {
+        "type": "run_command",
+        "argv": [
+          "{python}",
+          "{asset:package_build.py}",
+          "{work}"
+        ],
+        "timeout": 120
+      }
+    },
+    {
+      "apps": [
+        "file manager",
+        "text editor"
+      ],
+      "crew": [
+        "Archivist",
+        "Deduper"
+      ],
+      "depends_on": [
+        "Build/Release"
+      ],
+      "gate": "none",
+      "handoff_to": "Coordinator",
+      "inputs": [
+        "all step outputs"
+      ],
+      "job": "Keeps the project record straight: what was built, what passed, what failed, and what is still owed.",
+      "outputs": [
+        "organized project record"
+      ],
+      "role": "Records Keeper",
+      "action": {
+        "type": "run_command",
+        "argv": [
+          "{python}",
+          "{asset:run_record.py}",
+          "{root}",
+          "{project_id}",
+          "{work}"
+        ],
+        "timeout": 60
+      }
+    }
+  ]
+}

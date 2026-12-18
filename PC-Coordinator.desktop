@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PC Coordinator
+Exec=bash -c "cd \"$(dirname '%k')\" 2>/dev/null || cd .; ./run.sh"
+Icon=pc-coordinator
+Categories=Utility;System;
+Terminal=false
